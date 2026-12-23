@@ -1,0 +1,76 @@
+name: Android APK Beta
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  export-apk:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: yes | sdkmanager --licenses >/dev/null; sdkmanager 'platform-tools' 'platforms;android-35' 'build-tools;35.0.0'
+
+      - name: Download Godot 4.8 stable
+        run: |
+          mkdir -p "$HOME/godot" "$HOME/.local/share/godot/export_templates/4.8.stable"
+          curl -L --fail --retry 3 -o "$RUNNER_TEMP/godot.zip" 'https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip'
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$HOME/godot"
+          chmod +x "$HOME/godot/Godot_v4.8-stable_linux.x86_64"
+          curl -L --fail --retry 3 -o "$RUNNER_TEMP/templates.tpz" 'https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz'
+          mkdir -p "$RUNNER_TEMP/godot-templates"
+          unzip -q "$RUNNER_TEMP/templates.tpz" -d "$RUNNER_TEMP/godot-templates"
+          cp -a "$RUNNER_TEMP/godot-templates/templates/." "$HOME/.local/share/godot/export_templates/4.8.stable/"
+          printf '4.8.stable\n' > "$HOME/.local/share/godot/export_templates/4.8.stable/version.txt"
+
+      - name: Prepare Android debug signing key
+        run: |
+          mkdir -p "$HOME/.android"
+          keytool -genkeypair -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -validity 10000 -noprompt
+          sed -i "s#keystore/debug=\"\"#keystore/debug=\"$HOME/.android/debug.keystore\"#; s#keystore/debug_user=\"\"#keystore/debug_user=\"androiddebugkey\"#; s#keystore/debug_password=\"\"#keystore/debug_password=\"android\"#" export_presets.cfg
+
+      - name: Download submitted GLB assets when temporary references are valid
+        run: |
+          mkdir -p assets
+          curl -fL --retry 2 --connect-timeout 15 'https://v3b.fal.media/files/b/0ab7a086/C5kkOMFWvvFpEkrOhr9DJ_lovecraftian_horror.glb' -o assets/lovecraftian_horror.glb || echo 'Monster GLB reference unavailable; procedural fallback will be used.'
+          curl -fL --retry 2 --connect-timeout 15 'https://v3b.fal.media/files/b/0ab7a088/S4mHHPXK7n6Qs69_a0lR3_interogation_room.glb' -o assets/interogation_room.glb || echo 'Room GLB reference unavailable; procedural hospital block will be used.'
+
+      - name: Prepare optional compressed assets
+        run: bash scripts/prepare_assets.sh
+
+      - name: Import project resources
+        run: "$HOME/godot/Godot_v4.8-stable_linux.x86_64" --headless --path . --editor --import --quit
+
+      - name: Runtime smoke test
+        run: "$HOME/godot/Godot_v4.8-stable_linux.x86_64" --headless --path . --quit-after 10
+
+      - name: Export Android APK
+        run: |
+          mkdir -p build
+          "$HOME/godot/Godot_v4.8-stable_linux.x86_64" --headless --path . --export-debug Android build/HORROR-OUTBREAK-BETA.apk
+          test -s build/HORROR-OUTBREAK-BETA.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HORROR-OUTBREAK-ANDROID-BETA
+          path: build/HORROR-OUTBREAK-BETA.apk
+          if-no-files-found: error
+          retention-days: 30

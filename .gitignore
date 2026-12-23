@@ -1,0 +1,6 @@
+/.godot/
+/.import/
+/export.cfg
+/build/
+assets/*.glb
+assets/*.glb.gz
