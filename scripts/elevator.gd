@@ -35,13 +35,13 @@ func _on_body_exited(body: Node3D) -> void:
         body.call("set_interactable", null)
 
 func interact(player: Node) -> void:
-    var current := player.global_position.y
-    var closest_index := 0
-    var closest_distance := INF
+    var current_height: float = player.global_position.y
+    var closest_index: int = 0
+    var closest_distance: float = INF
     for i in range(floor_values.size()):
-        var d := absf(current - floor_values[i])
-        if d < closest_distance:
-            closest_distance = d
+        var distance: float = absf(current_height - floor_values[i])
+        if distance < closest_distance:
+            closest_distance = distance
             closest_index = i
-    var next_index := (closest_index + 1) % floor_values.size()
+    var next_index: int = (closest_index + 1) % floor_values.size()
     player.call("set_floor_y", floor_values[next_index])

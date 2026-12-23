@@ -37,10 +37,10 @@ func _gui_input(event: InputEvent) -> void:
         accept_event()
 
 func _update_value(point: Vector2) -> void:
-    var center := size * 0.5
-    var radius := min(size.x, size.y) * 0.36
-    var delta := point - center
-    _set_value((delta / max(radius, 1.0)).limit_length(1.0))
+    var center: Vector2 = size * 0.5
+    var radius: float = minf(size.x, size.y) * 0.36
+    var delta: Vector2 = point - center
+    _set_value((delta / maxf(radius, 1.0)).limit_length(1.0))
 
 func _set_value(next_value: Vector2) -> void:
     value = next_value
@@ -48,8 +48,8 @@ func _set_value(next_value: Vector2) -> void:
     queue_redraw()
 
 func _draw() -> void:
-    var center := size * 0.5
-    var radius := min(size.x, size.y) * 0.43
+    var center: Vector2 = size * 0.5
+    var radius: float = minf(size.x, size.y) * 0.43
     draw_circle(center, radius, Color(0.02, 0.025, 0.03, 0.52))
     draw_arc(center, radius, 0.0, TAU, 48, Color(0.7, 0.76, 0.78, 0.55), 3.0)
     draw_circle(center + value * radius * 0.68, knob_radius, Color(0.72, 0.78, 0.8, 0.72))

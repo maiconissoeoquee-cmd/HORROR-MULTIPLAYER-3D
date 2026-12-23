@@ -9,6 +9,8 @@ const FLOOR_LEVELS: Array[float] = [-3.6, 0.0, 3.6, 7.2]
 var _wall_material: StandardMaterial3D
 var _floor_material: StandardMaterial3D
 var _metal_material: StandardMaterial3D
+var _glass_material: StandardMaterial3D
+var _light_material: StandardMaterial3D
 
 func build(game_root: Node) -> void:
     _make_materials()
@@ -25,10 +27,12 @@ func _make_materials() -> void:
     _wall_material = StandardMaterial3D.new()
     _wall_material.albedo_color = Color(0.58, 0.55, 0.49)
     _wall_material.roughness = 0.96
-    var brick: Texture2D = load("res://assets/textures/stacked_brick_wall_diff_1k.jpg")
-    if brick:
-        _wall_material.albedo_texture = brick
-        _wall_material.uv1_scale = Vector3(2.5, 2.5, 1.0)
+    var brick_path := "res://assets/textures/stacked_brick_wall_diff_1k.jpg"
+    if ResourceLoader.exists(brick_path):
+        var brick: Texture2D = load(brick_path) as Texture2D
+        if brick != null:
+            _wall_material.albedo_texture = brick
+            _wall_material.uv1_scale = Vector3(2.5, 2.5, 1.0)
     _floor_material = StandardMaterial3D.new()
     _floor_material.albedo_color = Color(0.24, 0.26, 0.27)
     _floor_material.roughness = 0.94
@@ -36,6 +40,13 @@ func _make_materials() -> void:
     _metal_material.albedo_color = Color(0.13, 0.16, 0.17)
     _metal_material.metallic = 0.55
     _metal_material.roughness = 0.66
+    _glass_material = StandardMaterial3D.new()
+    _glass_material.albedo_color = Color(0.12, 0.21, 0.22, 0.32)
+    _glass_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    _light_material = StandardMaterial3D.new()
+    _light_material.albedo_color = Color(0.75, 0.66, 0.43)
+    _light_material.emission_enabled = true
+    _light_material.emission = Color(0.25, 0.18, 0.07)
 
 func _build_outdoor_ground() -> void:
     var ground := StandardMaterial3D.new()
@@ -66,7 +77,7 @@ func _build_floor(index: int, y: float) -> void:
     _add_box("StorageCabinet_%d" % index, Vector3(12.5, y + 1.0, 12.0), Vector3(1.2, 2.0, 2.1), _metal_material)
     _add_box("BedFrame_%d" % index, Vector3(-13.0, y + 0.32, 11.0), Vector3(2.4, 0.45, 4.2), _metal_material)
     _add_box("BedMattress_%d" % index, Vector3(-13.0, y + 0.62, 11.0), Vector3(2.25, 0.28, 4.0), _wall_material)
-    _add_light(Vector3(0, y + 2.65, 0), 2.8, Color(0.66, 0.62, 0.52))
+    _add_light(Vector3(0, y + 2.65, 0), 2.8, Color(0.66, 0.58, 0.39))
     _add_light(Vector3(-13, y + 2.5, -11), 1.8, Color(0.47, 0.58, 0.6))
     _add_light(Vector3(13, y + 2.5, 11), 1.8, Color(0.5, 0.54, 0.45))
 
@@ -99,7 +110,7 @@ func _build_outdoor_props() -> void:
 func _place_pickups(game_root: Node) -> void:
     var positions := [Vector3(-15.0, FLOOR_LEVELS[1] + 0.1, -11.0), Vector3(14.0, FLOOR_LEVELS[2] + 0.1, -10.0), Vector3(-14.0, FLOOR_LEVELS[3] + 0.1, 11.0)]
     for i in range(positions.size()):
-        var pickup := PICKUP_SCRIPT.new()
+        var pickup = PICKUP_SCRIPT.new()
         pickup.name = "Fuse_%d" % (i + 1)
         pickup.position = positions[i]
         add_child(pickup)
@@ -107,14 +118,14 @@ func _place_pickups(game_root: Node) -> void:
 
 func _place_elevators() -> void:
     for i in range(FLOOR_LEVELS.size()):
-        var elevator := ELEVATOR_SCRIPT.new()
+        var elevator = ELEVATOR_SCRIPT.new()
         elevator.name = "Elevator_Floor_%d" % i
         elevator.floor_values = FLOOR_LEVELS.duplicate()
         elevator.position = Vector3(16.0, FLOOR_LEVELS[i] + 1.05, 12.0)
         add_child(elevator)
 
 func _place_exit(game_root: Node) -> void:
-    var exit_point := EXIT_SCRIPT.new()
+    var exit_point = EXIT_SCRIPT.new()
     exit_point.name = "EscapeExit"
     exit_point.position = Vector3(17.0, 1.0, -14.0)
     add_child(exit_point)

@@ -51,12 +51,24 @@ jobs:
           curl -fL --retry 2 --connect-timeout 15 "https://v3b.fal.media/files/b/0ab7a088/S4mHHPXK7n6Qs69_a0lR3_interogation_room.glb" -o assets/interogation_room.glb || echo "Room asset unavailable; procedural hospital block will be used."
       - name: Prepare optional compressed assets
         run: bash scripts/prepare_assets.sh
-      - name: Import project
+      - name: Import project and fail on script parse errors
         run: |
-          "$HOME/godot/Godot_v4.8-stable_linux.x86_64" --headless --path . --editor --import --quit
+          set -o pipefail
+          GODOT="$HOME/godot/Godot_v4.8-stable_linux.x86_64"
+          "$GODOT" --headless --path . --editor --import --quit 2>&1 | tee "$RUNNER_TEMP/import.log"
+          if grep -E "SCRIPT ERROR:|Parse Error:|Failed to load script|Resource file not found" "$RUNNER_TEMP/import.log"; then
+            echo "Godot import reported script or resource errors."
+            exit 1
+          fi
       - name: Runtime smoke test
         run: |
-          "$HOME/godot/Godot_v4.8-stable_linux.x86_64" --headless --path . --quit-after 10
+          set -o pipefail
+          GODOT="$HOME/godot/Godot_v4.8-stable_linux.x86_64"
+          "$GODOT" --headless --path . --quit-after 10 2>&1 | tee "$RUNNER_TEMP/runtime.log"
+          if grep -E "SCRIPT ERROR:|Parse Error:|Failed to load script|Invalid call." "$RUNNER_TEMP/runtime.log"; then
+            echo "Godot runtime reported script errors."
+            exit 1
+          fi
       - name: Export Android APK
         run: |
           mkdir -p build
