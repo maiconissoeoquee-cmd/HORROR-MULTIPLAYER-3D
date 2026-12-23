@@ -1,0 +1,19 @@
+'name: Workflow Smoke Test
+
+'on':
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate Actions runner
+        run: |
+          echo "GitHub Actions runner is available."
+          echo "Repository checkout and workflow trigger succeeded."

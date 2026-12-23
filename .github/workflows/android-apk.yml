@@ -1,15 +1,10 @@
-name: Android APK Beta
+'name: Android APK Beta
 
-on:
+'on':
   push:
     branches:
       - main
   workflow_dispatch:
-    inputs:
-      rebuild:
-        description: Build Android beta APK
-        required: false
-        default: "true"
 
 permissions:
   contents: read
@@ -46,7 +41,7 @@ jobs:
         run: |
           mkdir -p "$HOME/.android"
           keytool -genkeypair -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -validity 10000 -noprompt
-          sed -i "s#keystore/debug=\"\"#keystore/debug=\"$HOME/.android/debug.keystore\"#; s#keystore/debug_user=\"\"#keystore/debug_user=\"androiddebugkey\"#; s#keystore/debug_password=\"\"#keystore/debug_password=\"android\"#" export_presets.cfg
+          sed -i "s#keystore/debug=\"\̂"#keystore/debug=\"$HOME/.android/debug.keystore\"#; s#keystore/debug_user=\"\̂"#keystore/debug_user=\"androiddebugkey\"#; s#keystore/debug_password=\"\̂"#keystore/debug_password=\"android\"#" export_presets.cfg
       - name: Download submitted GLB assets while temporary references remain valid
         run: |
           mkdir -p assets
