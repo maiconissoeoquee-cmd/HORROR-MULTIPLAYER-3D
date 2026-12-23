@@ -1,6 +1,6 @@
-'name: Workflow Smoke Test
+name: Workflow Smoke Test
 
-'on':
+"on":
   push:
     branches:
       - main
